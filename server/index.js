@@ -1777,14 +1777,19 @@ app.get('/api/assess/custom-metadata', requireAuth, async (req, res) => {
 app.get('/api/assess/record-types-layouts', requireAuth, async (req, res) => {
   const conn = getConnection(req);
   try {
-    const [recordTypes, pageLayouts, profileLayoutsRes] = await Promise.all([
+    const [recordTypes, pageLayouts, profileLayoutsRes, layoutItemsRes] = await Promise.all([
       safeQuery(conn, "SELECT Id, Name, SobjectType, IsActive, Description FROM RecordType WHERE DeveloperName != 'Master' AND NamespacePrefix = null LIMIT 500"),
       safeToolingQuery(conn, "SELECT Id, Name, EntityDefinitionId, Description FROM Layout LIMIT 500"),
-      safeToolingQuery(conn, "SELECT LayoutId FROM ProfileLayout LIMIT 2000").catch(() => ({ records: [] }))
+      safeToolingQuery(conn, "SELECT LayoutId FROM ProfileLayout LIMIT 2000").catch(() => ({ records: [] })),
+      safeToolingQuery(conn, "SELECT LayoutId, Field FROM LayoutItem WHERE Field != null LIMIT 10000").catch(() => ({ records: [] }))
     ]);
     const assignedLayoutIds = new Set((profileLayoutsRes.records || []).map(r => r.LayoutId));
     const orphanedLayouts = (pageLayouts.records || []).filter(l => !assignedLayoutIds.has(l.Id));
-    res.json({ recordTypes: recordTypes.records || [], pageLayouts: pageLayouts.records || [], orphanedLayouts });
+    const layoutFieldCounts = {};
+    (layoutItemsRes.records || []).forEach(item => {
+      layoutFieldCounts[item.LayoutId] = (layoutFieldCounts[item.LayoutId] || 0) + 1;
+    });
+    res.json({ recordTypes: recordTypes.records || [], pageLayouts: pageLayouts.records || [], orphanedLayouts, layoutFieldCounts });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

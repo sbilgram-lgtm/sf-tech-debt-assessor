@@ -1497,6 +1497,23 @@ export function assessDataModel(data: DataModelData): CategoryScore {
     ));
   }
 
+  const midRangeObjects = Array.from(fieldsByObject.entries())
+    .filter(([_, count]) => count >= 50 && count <= 100)
+    .sort((a, b) => b[1] - a[1]);
+  if (midRangeObjects.length > 0) {
+    items.push(createDebtItem(
+      'dataModel',
+      'low',
+      `${midRangeObjects.length} Objects With 50+ Custom Fields`,
+      `${midRangeObjects.length} objects have 50 or more custom fields. While below the high-complexity threshold, a high field count on multiple objects increases the total data model surface area and complicates documentation, page layouts, and onboarding.`,
+      'Review field usage on each object. Remove or retire fields that are no longer populated. Document field purpose with descriptions.',
+      { records: midRangeObjects.map(([tableId, count]) => ({
+          name: customObjIdToName.get(tableId) || tableId,
+          detail: `${count} custom fields`
+        })) }
+    ));
+  }
+
   // Check total custom objects count
   if (data.objects.length > 200) {
     items.push(createDebtItem(
@@ -3981,6 +3998,22 @@ export function assessRecordTypesLayouts(data: RecordTypesLayoutsData): Category
       `${orphanedLayouts.length} page layout${orphanedLayouts.length !== 1 ? 's' : ''} exist but are not assigned to any profile or record type — they are unreachable by any user. Orphaned layouts waste maintenance effort and confuse administrators during audits. The Salesforce Optimizer flagged unassigned page layouts.`,
       'Delete orphaned page layouts after confirming they are not referenced in any automation. Use Setup → Object Manager → [Object] → Page Layout Assignment to review assignments.',
       { records: orphanedLayouts.slice(0, 50).map((l: any) => ({ name: l.Name, detail: l.EntityDefinitionId || 'Page layout — no profile or record type assignment' })) }));
+  }
+
+  const layoutFieldCounts = (data as any).layoutFieldCounts as Record<string, number> | undefined;
+  if (layoutFieldCounts) {
+    const bloatedLayouts = (data.pageLayouts as any[])
+      .map((l: any) => ({ name: l.Name, fieldCount: layoutFieldCounts[l.Id] || 0, object: l.EntityDefinitionId }))
+      .filter(l => l.fieldCount >= 75)
+      .sort((a, b) => b.fieldCount - a.fieldCount);
+    if (bloatedLayouts.length > 0) {
+      const hasHigh = bloatedLayouts.some(l => l.fieldCount >= 100);
+      items.push(createDebtItem('recordTypesLayouts', hasHigh ? 'high' : 'medium',
+        `${bloatedLayouts.length} Page Layout${bloatedLayouts.length !== 1 ? 's' : ''} With Excessive Field Count`,
+        `${bloatedLayouts.length} page layout${bloatedLayouts.length !== 1 ? 's' : ''} have an unusually high number of fields. Overloaded layouts degrade page load performance, overwhelm users, and make Lightning Experience adoption harder.`,
+        'Refactor bloated layouts using Dynamic Forms — move fields to visibility-conditioned components. Remove fields users rarely need and replace with related lists or Quick Actions.',
+        { records: bloatedLayouts.slice(0, 50).map(l => ({ name: l.name, detail: `${l.fieldCount} fields — ${l.object || 'unknown object'}` })) }));
+    }
   }
 
   const maxScore = 100;

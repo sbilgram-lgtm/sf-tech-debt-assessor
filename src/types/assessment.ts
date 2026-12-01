@@ -296,6 +296,7 @@ export interface RecordTypesLayoutsData {
   recordTypes: any[];
   pageLayouts: any[];
   orphanedLayouts: any[];
+  layoutFieldCounts?: Record<string, number>;
 }
 
 export interface EinsteinAIData {
