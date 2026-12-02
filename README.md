@@ -1,8 +1,8 @@
 # Salesforce Tech Debt Assessor
 *By Steven Bilgram, Success Architect*
-*Last updated: November 11, 2026*
+*Last updated: December 2, 2026*
 
-A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **449 checks in 23 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
+A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **481 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
 
 ## Disclaimer
 
@@ -11,6 +11,42 @@ Tech Debt Assessor is provided "as is," without warranties. Its assessments and 
 Users are responsible for validating results and adapting recommendations to their specific environment, requirements, and risks. I accept no liability for its use or misuse; by using the software, you accept these terms.
 
 This tool is independent and is not affiliated with or endorsed by Salesforce, Inc. "Salesforce" is a trademark of Salesforce, Inc.
+
+---
+
+## What's New — December 2, 2026
+
+**32 new checks, 2 new categories** — total checks: 449 → 481
+
+**Aura Components (3 new):**
+- **@AuraEnabled Methods on Classes Without Sharing** (High): flags Apex classes with @AuraEnabled methods that use `without sharing` or have no sharing declaration — data exposed through Lightning components bypasses record-level security
+- **Guest User Access to @AuraEnabled Endpoints** (High): detects @AuraEnabled methods callable by unauthenticated guest users via Experience Cloud sites
+- **Aura Components in Inactive Experience Cloud Sites** (Medium): deployed Aura components still active on deactivated sites — residual attack surface
+
+**Experience Cloud (10 new):**
+- **Guest User Profile With Excessive Object Permissions** (High): guest profiles with Create/Edit/Delete on standard or custom objects
+- **Public Access Enabled on Experience Site** (High): allows unauthenticated browsing — full site content is internet-accessible
+- **Experience Site Without Login Required** (Medium): site members can access pages without authenticating
+- **Knowledge Articles Visible to Guest Users** (Medium): article visibility settings expose internal KB content to the public internet
+- **Files Shared Publicly via Experience Site** (Medium): files in the site's content library accessible without login
+- **Community Moderation Rules Not Configured** (Low): no spam/abuse moderation on user-generated content
+- **Site Without Custom Domain** (Low): default `.force.com` or `.my.site.com` URL in production — branding and trust signal gap
+- **Network Member Groups With Excessive Permissions** (Medium): member groups granted Edit All or View All bypassing standard sharing
+- **Login IP Ranges Not Restricted for Experience Cloud Profiles** (Medium): portal user profiles without IP range restrictions
+- **Experience Site Using Legacy Aura Template** (Low): sites still on the legacy Aura (Visualforce) template instead of LWR — performance and feature gap
+
+**OAuth Compliance — new 25th category (14 new checks, March 2027 enforcement deadline):**
+- **Connected Apps Using Username-Password Flow** (Critical): Salesforce is retiring username-password OAuth flow in March 2027 — apps using it will stop working
+- **Connected Apps Without IP Relaxation Policy** (High): no IP restrictions on connected app OAuth grants
+- **OAuth Tokens With No Expiration** (High): refresh tokens with no session timeout policy — indefinite access grants
+- **Connected Apps With Overly Broad OAuth Scopes** (Medium): apps granted `full` scope instead of narrower `api` + specific scopes
+- **No Named Credentials for Outbound Integrations** (Medium): callouts using hardcoded credentials instead of Named Credentials
+- **External Client Apps Not Using OAuth 2.0 PKCE** (Medium): public client flows without PKCE — authorization code interception risk
+- Plus 8 additional OAuth posture and rotation checks across token lifetime, scope minimization, and client secret hygiene
+
+**Data Model + Record Types & Page Layouts (2 new):**
+- **Objects With 50+ Custom Fields** (Low, Data Model): inventory of objects with 50–99 custom fields — below the high-complexity threshold but contributing to overall data model surface area; ranked by field count
+- **Page Layouts With Excessive Field Count** (Medium/High, Record Types & Page Layouts): layouts with 75–99 fields (Medium) or 100+ fields (High) flagged using Tooling API LayoutItem counts — overloaded layouts degrade page load and Lightning adoption
 
 ---
 
