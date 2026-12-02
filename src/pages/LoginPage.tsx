@@ -103,6 +103,7 @@ const CATEGORY_CHECKS: Record<string, CheckItem[]> = {
     { title: 'Lookup Field With Cascade Delete Enabled', severity: 'high' },
     { title: 'Object With Large Data Volumes (500k+ Records)', severity: 'high' },
     { title: 'Formula Fields Approaching 3,900-Character Compiled Limit', severity: 'medium' },
+    { title: 'Objects With 50+ Custom Fields', severity: 'low' },
   ],
   'Service Cloud': [
     { title: 'Excessive Case Record Types (>10)', severity: 'medium' },
@@ -303,6 +304,7 @@ const CATEGORY_CHECKS: Record<string, CheckItem[]> = {
     { title: 'Record Types Without Descriptions (>10)', severity: 'low' },
     { title: 'Page Layouts Configured (>100)', severity: 'medium' },
     { title: 'Page Layouts Not Assigned to Any Profile or Record Type', severity: 'medium' },
+    { title: 'Page Layouts With Excessive Field Count', severity: 'medium' },
   ],
   'Einstein & AI': [
     { title: 'Einstein Generative AI / Agentforce Not Enabled', severity: 'low' },
