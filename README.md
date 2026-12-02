@@ -2,7 +2,7 @@
 *By Steven Bilgram, Success Architect*
 *Last updated: December 2, 2026*
 
-A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **481 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
+A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **478 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
 
 ## Disclaimer
 
@@ -16,7 +16,7 @@ This tool is independent and is not affiliated with or endorsed by Salesforce, I
 
 ## What's New — December 2, 2026
 
-**32 new checks, 2 new categories** — total checks: 449 → 481
+**29 new checks, 2 new categories** — total checks: 449 → 478
 
 **Aura Components (3 new):**
 - **@AuraEnabled Methods on Classes Without Sharing** (High): flags Apex classes with @AuraEnabled methods that use `without sharing` or have no sharing declaration — data exposed through Lightning components bypasses record-level security
