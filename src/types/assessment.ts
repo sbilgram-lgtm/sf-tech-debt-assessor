@@ -73,6 +73,7 @@ export interface DataModelData {
   cascadeDeleteFields: any[];
   ldvObjects: { name: string; count: number }[];
   formulaFields?: { name: string; object: string; formula: string }[];
+  lowAdoptionFields?: { object: string; field: string; nullRate: number }[];
 }
 
 export interface ServiceCloudData {
@@ -297,6 +298,7 @@ export interface RecordTypesLayoutsData {
   pageLayouts: any[];
   orphanedLayouts: any[];
   layoutFieldCounts?: Record<string, number>;
+  lowAdoptionPages?: { name: string; label: string; type: string; object: string }[];
 }
 
 export interface EinsteinAIData {

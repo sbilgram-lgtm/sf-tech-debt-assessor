@@ -104,6 +104,7 @@ const CATEGORY_CHECKS: Record<string, CheckItem[]> = {
     { title: 'Object With Large Data Volumes (500k+ Records)', severity: 'high' },
     { title: 'Formula Fields Approaching 3,900-Character Compiled Limit', severity: 'medium' },
     { title: 'Objects With 50+ Custom Fields', severity: 'low' },
+    { title: 'Custom Fields With Low Adoption (>95% Null Rate)', severity: 'low' },
   ],
   'Service Cloud': [
     { title: 'Excessive Case Record Types (>10)', severity: 'medium' },
@@ -305,6 +306,7 @@ const CATEGORY_CHECKS: Record<string, CheckItem[]> = {
     { title: 'Page Layouts Configured (>100)', severity: 'medium' },
     { title: 'Page Layouts Not Assigned to Any Profile or Record Type', severity: 'medium' },
     { title: 'Page Layouts With Excessive Field Count', severity: 'medium' },
+    { title: 'Lightning Pages With No Views in Last 30 Days', severity: 'low' },
   ],
   'Einstein & AI': [
     { title: 'Einstein Generative AI / Agentforce Not Enabled', severity: 'low' },

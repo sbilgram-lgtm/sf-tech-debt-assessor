@@ -1514,6 +1514,21 @@ export function assessDataModel(data: DataModelData): CategoryScore {
     ));
   }
 
+  const lowAdoptionFields = data.lowAdoptionFields || [];
+  if (lowAdoptionFields.length > 5) {
+    const byObject = new Map<string, { field: string; nullRate: number }[]>();
+    lowAdoptionFields.forEach(f => {
+      if (!byObject.has(f.object)) byObject.set(f.object, []);
+      byObject.get(f.object)!.push(f);
+    });
+    items.push(createDebtItem('dataModel', 'low',
+      `${lowAdoptionFields.length} Custom Fields With Low Adoption (>95% Null Rate)`,
+      `${lowAdoptionFields.length} custom fields have a null rate above 95% in a sample of recent records across ${byObject.size} object${byObject.size !== 1 ? 's' : ''}. These fields are likely unused — either never populated, populated during a past project that is now complete, or orphaned from a retired process.`,
+      'Review each flagged field for business relevance. Fields no longer in use should be deprecated and removed. Document fields that are intentionally sparse (e.g. populated only on a specific record type or at a specific lifecycle stage).',
+      { records: lowAdoptionFields.slice(0, 50).map(f => ({ name: f.field, detail: `${f.object} — ${f.nullRate}% null in sample` })) }
+    ));
+  }
+
   // Check total custom objects count
   if (data.objects.length > 200) {
     items.push(createDebtItem(
@@ -4014,6 +4029,16 @@ export function assessRecordTypesLayouts(data: RecordTypesLayoutsData): Category
         'Refactor bloated layouts using Dynamic Forms — move fields to visibility-conditioned components. Remove fields users rarely need and replace with related lists or Quick Actions.',
         { records: bloatedLayouts.slice(0, 50).map(l => ({ name: l.name, detail: `${l.fieldCount} fields — ${l.object || 'unknown object'}` })) }));
     }
+  }
+
+  const lowAdoptionPages = data.lowAdoptionPages || [];
+  if (lowAdoptionPages.length > 3) {
+    items.push(createDebtItem('recordTypesLayouts', 'low',
+      `${lowAdoptionPages.length} Lightning Page${lowAdoptionPages.length !== 1 ? 's' : ''} With No Views in Last 30 Days`,
+      `${lowAdoptionPages.length} Lightning page${lowAdoptionPages.length !== 1 ? 's have' : ' has'} had zero views in the last 30 days. Unused pages accumulate over time, complicating App Builder navigation and making it harder to identify which pages are production-active.`,
+      'Review each page in App Builder. Delete pages that are no longer assigned to any app, profile, or record type. Archive pages for seasonal or project-specific use cases by cloning them before deletion.',
+      { records: lowAdoptionPages.slice(0, 50).map((p: any) => ({ name: p.label || p.name, detail: `${p.type}${p.object ? ' — ' + p.object : ''} — no views in 30 days` })) }
+    ));
   }
 
   const maxScore = 100;

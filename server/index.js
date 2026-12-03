@@ -585,6 +585,46 @@ app.get('/api/assess/data-model', requireAuth, async (req, res) => {
       { name: 'Opportunity', count: (oppCount.records[0] || {}).expr0 || 0 }
     ].filter(o => o.count > 500000);
 
+    // Low-adoption field sampling — top 5 custom objects by field count
+    let lowAdoptionFieldsList = [];
+    try {
+      const objIdToName = new Map((objects.records || []).map(o => [o.Id, o.DeveloperName + '__c']));
+      const formulaFieldIds = new Set((formulaFieldsRes.records || []).map(f => f.Id));
+
+      const candidateObjects = Object.entries(fieldsByObject)
+        .filter(([id, count]) => objIdToName.has(id) && count >= 20)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      for (const [objId, _] of candidateObjects) {
+        const objApiName = objIdToName.get(objId);
+        const countRes = await safeQuery(conn, `SELECT COUNT(Id) cnt FROM ${objApiName}`).catch(() => null);
+        const totalRecords = countRes && countRes.records && countRes.records[0] ? (countRes.records[0].cnt || countRes.records[0].expr0 || 0) : 0;
+        if (totalRecords < 100) continue;
+
+        const objFields = (fields.records || [])
+          .filter(f => f.TableEnumOrId === objId && !formulaFieldIds.has(f.Id))
+          .slice(0, 60);
+        if (objFields.length < 5) continue;
+
+        const fieldApiNames = objFields.map(f => f.DeveloperName + '__c');
+        const soql = `SELECT ${fieldApiNames.join(',')} FROM ${objApiName} ORDER BY LastModifiedDate DESC NULLS LAST LIMIT 300`;
+        const sampleRes = await safeQuery(conn, soql).catch(() => null);
+        if (!sampleRes || !sampleRes.records || sampleRes.records.length < 50) continue;
+
+        const recordCount = sampleRes.records.length;
+        for (const fieldApiName of fieldApiNames) {
+          const nullCount = sampleRes.records.filter(r => r[fieldApiName] === null || r[fieldApiName] === undefined).length;
+          const nullRate = nullCount / recordCount;
+          if (nullRate >= 0.95) {
+            lowAdoptionFieldsList.push({ object: objApiName, field: fieldApiName, nullRate: Math.round(nullRate * 100) });
+          }
+        }
+      }
+    } catch (_) {
+      lowAdoptionFieldsList = [];
+    }
+
     res.json({
       objects: objects.records || [],
       fields: fields.records || [],
@@ -592,7 +632,8 @@ app.get('/api/assess/data-model', requireAuth, async (req, res) => {
       fieldUsage: [],
       cascadeDeleteFields: cascadeDeleteFields.records || [],
       ldvObjects,
-      formulaFields
+      formulaFields,
+      lowAdoptionFields: lowAdoptionFieldsList
     });
   } catch (err) {
     console.error('Data model assessment error:', err);
@@ -1777,11 +1818,13 @@ app.get('/api/assess/custom-metadata', requireAuth, async (req, res) => {
 app.get('/api/assess/record-types-layouts', requireAuth, async (req, res) => {
   const conn = getConnection(req);
   try {
-    const [recordTypes, pageLayouts, profileLayoutsRes, layoutItemsRes] = await Promise.all([
+    const [recordTypes, pageLayouts, profileLayoutsRes, layoutItemsRes, flexiPagesRes, lightningUsageRes] = await Promise.all([
       safeQuery(conn, "SELECT Id, Name, SobjectType, IsActive, Description FROM RecordType WHERE DeveloperName != 'Master' AND NamespacePrefix = null LIMIT 500"),
       safeToolingQuery(conn, "SELECT Id, Name, EntityDefinitionId, Description FROM Layout LIMIT 500"),
       safeToolingQuery(conn, "SELECT LayoutId FROM ProfileLayout LIMIT 2000").catch(() => ({ records: [] })),
-      safeToolingQuery(conn, "SELECT LayoutId, Field FROM LayoutItem WHERE Field != null LIMIT 10000").catch(() => ({ records: [] }))
+      safeToolingQuery(conn, "SELECT LayoutId, Field FROM LayoutItem WHERE Field != null LIMIT 10000").catch(() => ({ records: [] })),
+      safeToolingQuery(conn, "SELECT Id, DeveloperName, MasterLabel, EntityDefinitionId, Type FROM FlexiPage WHERE NamespacePrefix = null LIMIT 500").catch(() => ({ records: [] })),
+      safeQuery(conn, "SELECT FlexiPageNameOrId, TotalCount FROM LightningUsageByFlexiPageMetrics LIMIT 500").catch(() => ({ records: [] }))
     ]);
     const assignedLayoutIds = new Set((profileLayoutsRes.records || []).map(r => r.LayoutId));
     const orphanedLayouts = (pageLayouts.records || []).filter(l => !assignedLayoutIds.has(l.Id));
@@ -1789,7 +1832,15 @@ app.get('/api/assess/record-types-layouts', requireAuth, async (req, res) => {
     (layoutItemsRes.records || []).forEach(item => {
       layoutFieldCounts[item.LayoutId] = (layoutFieldCounts[item.LayoutId] || 0) + 1;
     });
-    res.json({ recordTypes: recordTypes.records || [], pageLayouts: pageLayouts.records || [], orphanedLayouts, layoutFieldCounts });
+    const pagesWithViews = new Set(
+      (lightningUsageRes.records || [])
+        .filter(r => r.TotalCount > 0)
+        .map(r => r.FlexiPageNameOrId)
+    );
+    const lowAdoptionPages = (flexiPagesRes.records || [])
+      .filter(p => !pagesWithViews.has(p.DeveloperName))
+      .map(p => ({ name: p.DeveloperName, label: p.MasterLabel, type: p.Type, object: p.EntityDefinitionId || '' }));
+    res.json({ recordTypes: recordTypes.records || [], pageLayouts: pageLayouts.records || [], orphanedLayouts, layoutFieldCounts, lowAdoptionPages });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
