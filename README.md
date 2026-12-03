@@ -1,6 +1,6 @@
 # Salesforce Tech Debt Assessor
 *By Steven Bilgram, Success Architect*
-*Last updated: December 2, 2026*
+*Last updated: December 3, 2026*
 
 A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **481 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
 
