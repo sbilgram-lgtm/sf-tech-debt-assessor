@@ -2,7 +2,7 @@
 *By Steven Bilgram, Success Architect*
 *Last updated: December 2, 2026*
 
-A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **478 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
+A web app that connects to any Salesforce org via OAuth and runs a comprehensive read-only scan across **481 checks in 25 categories** — surfacing technical debt, security gaps, and configuration anti-patterns with prioritized, actionable recommendations. Each finding includes an expandable list of the specific records, users, rules, or components causing the score deduction.
 
 ## Disclaimer
 
@@ -16,7 +16,7 @@ This tool is independent and is not affiliated with or endorsed by Salesforce, I
 
 ## What's New — December 2, 2026
 
-**29 new checks, 2 new categories** — total checks: 449 → 478
+**32 new checks, 2 new categories** — total checks: 449 → 481
 
 **Aura Components (3 new):**
 - **@AuraEnabled Methods on Classes Without Sharing** (High): flags Apex classes with @AuraEnabled methods that use `without sharing` or have no sharing declaration — data exposed through Lightning components bypasses record-level security
@@ -44,9 +44,11 @@ This tool is independent and is not affiliated with or endorsed by Salesforce, I
 - **External Client Apps Not Using OAuth 2.0 PKCE** (Medium): public client flows without PKCE — authorization code interception risk
 - Plus 8 additional OAuth posture and rotation checks across token lifetime, scope minimization, and client secret hygiene
 
-**Data Model + Record Types & Page Layouts (2 new):**
+**Data Model + Record Types & Page Layouts (4 new):**
 - **Objects With 50+ Custom Fields** (Low, Data Model): inventory of objects with 50–99 custom fields — below the high-complexity threshold but contributing to overall data model surface area; ranked by field count
 - **Page Layouts With Excessive Field Count** (Medium/High, Record Types & Page Layouts): layouts with 75–99 fields (Medium) or 100+ fields (High) flagged using Tooling API LayoutItem counts — overloaded layouts degrade page load and Lightning adoption
+- **Custom Fields With Low Adoption (>95% Null Rate)** (Low, Data Model): samples the last 300 records across the top 5 objects by field count; flags fields where 95%+ of records have a null value — indicators of unused or orphaned fields
+- **Lightning Pages With No Views in Last 30 Days** (Low, Record Types & Page Layouts): cross-references FlexiPage inventory against `LightningUsageByFlexiPageMetrics`; flags pages with zero views — unused pages that add noise to App Builder
 
 ---
 
